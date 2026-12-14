@@ -1,0 +1,403 @@
+{
+  "meta": {
+    "assignment": "新芽计划·科研成果传播重塑｜第 1 次作业",
+    "title": "ReAct: Synergizing Reasoning and Acting in Language Models",
+    "shortTitle": "ReAct",
+    "venue": "ICLR 2023",
+    "authors": [
+      "Shunyu Yao",
+      "Jeffrey Zhao",
+      "Dian Yu",
+      "Nan Du",
+      "Izhak Shafran",
+      "Karthik Narasimhan",
+      "Yuan Cao"
+    ],
+    "summary": "让语言模型把自由形式的推理与受限的任务动作交错起来，用外部观察校正下一步。",
+    "paperUrl": "https://arxiv.org/abs/2210.03629",
+    "projectUrl": "https://react-lm.github.io/",
+    "codeUrl": "https://github.com/ysymyth/ReAct",
+    "generatedAt": "2026-12-14",
+    "disclaimer": "本页交互实验采用离线规则模拟，不是真实 LLM 复现；CoT 为人工受控规则模拟，不是真实 LLM 性能。",
+    "usage": "仅用于课程作业与学习交流，不作为论文官方页面或正式科研评价依据。",
+    "sourceNote": "论文数字来自 arXiv:2210.03629v3 的 Table 1/3/4 与人工误差分析；项目数据来自本作业 results/experiment_results.json，页面由 report.md、README.md、experiments/cases.json 与 trajectories.md 整理。"
+  },
+  "readingNav": [
+    {
+      "kicker": "01",
+      "title": "背景",
+      "text": "文献增长、PDF 传播压力，以及推理与行动为何需要合流",
+      "href": "#motivation"
+    },
+    {
+      "kicker": "02",
+      "title": "方法",
+      "text": "Thought → Action → Observation、Prompt 设计、工具与动作空间",
+      "href": "#method"
+    },
+    {
+      "kicker": "03",
+      "title": "交互实验",
+      "text": "5 个样例，逐步或自动播放 ReAct 与 CoT 规则模拟",
+      "href": "#lab"
+    },
+    {
+      "kicker": "04",
+      "title": "传播启示",
+      "text": "paper2poster / paper2ppt / paper2video 的证据闭环与指标",
+      "href": "#spread"
+    },
+    {
+      "kicker": "05",
+      "title": "自测",
+      "text": "5 道题检验数字口径与真实性边界",
+      "href": "#quiz"
+    }
+  ],
+  "stats": [
+    {
+      "value": "+1.7",
+      "label": "HotpotQA：ReAct 相对 Act 的 EM 提升",
+      "detail": "但 ReAct 27.4 仍低于 CoT 29.4；“并非全面胜出”同样重要。"
+    },
+    {
+      "value": "+26",
+      "label": "ALFWorld 最佳成功率提升（百分点）",
+      "detail": "ReAct 71% vs Act 45%；34 是相对 BUTLER 37% 的口径。"
+    },
+    {
+      "value": "+9.9",
+      "label": "WebShop 成功率提升（百分点）",
+      "detail": "ReAct 40.0% vs Act 30.1%；人类专家 59.6% 仍更高。"
+    }
+  ],
+  "project": {
+    "title": "本作业的最小复现",
+    "stats": [
+      {
+        "value": "5/5",
+        "label": "ReAct 样例正确"
+      },
+      {
+        "value": "4/5",
+        "label": "CoT 规则模拟正确"
+      },
+      {
+        "value": "8/8",
+        "label": "单元测试通过"
+      }
+    ],
+    "tools": [
+      "Search",
+      "Calculator",
+      "DateCalc"
+    ],
+    "note": "项目只使用 Python 标准库；5 个样例是受控小任务。ReAct 5/5 与 CoT 4/5 只能验证流程，不能外推为模型性能。"
+  },
+  "paper": {
+    "promptRows": [
+      {
+        "method": "Standard",
+        "hotpotqa": 28.7,
+        "fever": 57.1
+      },
+      {
+        "method": "CoT",
+        "hotpotqa": 29.4,
+        "fever": 56.3
+      },
+      {
+        "method": "CoT-SC",
+        "hotpotqa": 33.4,
+        "fever": 60.4
+      },
+      {
+        "method": "Act-only",
+        "hotpotqa": 25.7,
+        "fever": 58.9
+      },
+      {
+        "method": "ReAct",
+        "hotpotqa": 27.4,
+        "fever": 60.9,
+        "highlight": true
+      },
+      {
+        "method": "CoT-SC → ReAct",
+        "hotpotqa": 34.2,
+        "fever": 64.6
+      },
+      {
+        "method": "ReAct → CoT-SC",
+        "hotpotqa": 35.1,
+        "fever": 62.0
+      },
+      {
+        "method": "Supervised SoTA",
+        "hotpotqa": 67.5,
+        "fever": 89.5,
+        "muted": true
+      }
+    ],
+    "decisionRows": [
+      {
+        "task": "ALFWorld",
+        "metric": "Success Rate",
+        "react": "71%（best-of-6）",
+        "act": "45%（best-of-6）",
+        "other": "BUTLER 37%",
+        "note": "ReAct 平均成功率 57%，最佳 71%；ReAct-IM 是受限推理变体，最佳 53%。"
+      },
+      {
+        "task": "WebShop",
+        "metric": "Success Rate",
+        "react": "40.0%",
+        "act": "30.1%",
+        "other": "Human 59.6%",
+        "note": "Score：ReAct 66.6 / Act 62.3 / Human 82.1。"
+      }
+    ],
+    "combos": [
+      {
+        "task": "HotpotQA",
+        "direction": "ReAct → CoT-SC",
+        "value": "35.1 EM",
+        "other": "CoT-SC → ReAct：34.2 EM",
+        "note": "该任务的最佳提示结果"
+      },
+      {
+        "task": "FEVER",
+        "direction": "CoT-SC → ReAct",
+        "value": "64.6 Acc",
+        "other": "ReAct → CoT-SC：62.0 Acc",
+        "note": "该任务的最佳提示结果"
+      }
+    ],
+    "bars": [
+      {
+        "task": "ALFWorld",
+        "metric": "best-of-6 成功率",
+        "react": 71,
+        "act": 45,
+        "max": 100
+      },
+      {
+        "task": "WebShop",
+        "metric": "Success Rate",
+        "react": 40.0,
+        "act": 30.1,
+        "max": 100
+      }
+    ],
+    "readingTraps": [
+      "HotpotQA 上 ReAct 27.4 低于 CoT 29.4；不是所有任务都更好。",
+      "ALFWorld 的 34% 是相对 BUTLER 37% 的口径；相对 Act 45% 是 26 个百分点。",
+      "WebShop 的 40.0% 是成功率，不是 Score；Score 是 66.6。"
+    ]
+  },
+  "limitations": [
+    {
+      "metric": "23%",
+      "title": "检索错误与工具依赖",
+      "body": "ReAct 失败样例中约 23% 与搜索返回空结果或无用信息有关；工具错误会被当成 observation 继续影响推理。"
+    },
+    {
+      "metric": "47%",
+      "title": "重复循环与推理错误",
+      "body": "ReAct 失败中约 47% 是推理错误，包括重复之前的 thought/action、无法跳出循环。"
+    },
+    {
+      "metric": "6%",
+      "title": "幻觉并未归零",
+      "body": "在成功的 ReAct 轨迹中仍有 6% 含幻觉事实；工具 grounding 降低但未消除幻觉。"
+    },
+    {
+      "metric": "+",
+      "title": "成本与时延",
+      "body": "多步推理和工具调用会增加 token、API 调用与延迟。论文主要报告准确率/成功率，未把成本作为主指标；部署前需单独测量。"
+    },
+    {
+      "metric": "8B/62B",
+      "title": "小模型的少样本困难",
+      "body": "PaLM-8B/62B 仅靠少量示例较难学会 ReAct；论文用 3,000 条正确轨迹微调后才显现优势。"
+    },
+    {
+      "metric": "27.4 < 29.4",
+      "title": "并非全面优于 CoT",
+      "body": "HotpotQA 上 ReAct 略低于 CoT；与 HotpotQA 67.5、FEVER 89.5 的监督 SoTA 仍有明显差距。"
+    }
+  ],
+  "projectLimitations": [
+    "只有 5 个离线样例，不能代表 HotpotQA、ALFWorld 等任务的完整分布。",
+    "没有真实 LLM API；交互实验只是规则模拟。CoT 的内部记忆是人工设定的受控表。",
+    "未实现 Act-only、CoT-SC 组合或微调对照。",
+    "token 是字符启发式估算，耗时是规则策略的执行时间，不能外推为真实部署成本。"
+  ],
+  "spread": {
+    "flow": [
+      "证据检索",
+      "内容规划",
+      "生成检查",
+      "修订"
+    ],
+    "modes": [
+      {
+        "index": "01 / POSTER",
+        "title": "paper2poster",
+        "body": "先选证据，再排信息层级；检查图表与主结论是否一一对应，而不是把论文段落压短。",
+        "checks": [
+          "版面预算",
+          "图表对应",
+          "事实可追溯"
+        ]
+      },
+      {
+        "index": "02 / SLIDES",
+        "title": "paper2ppt",
+        "body": "先有一页一个主结论的叙事，再决定图、表和口播；检查页间过渡、时长与图文一致性。",
+        "checks": [
+          "页间叙事",
+          "口播同步",
+          "单页主结论"
+        ]
+      },
+      {
+        "index": "03 / VIDEO",
+        "title": "paper2video",
+        "body": "先有故事板和时长预算，再生成画面与旁白；把结构选择当作可配置、可实验的变量。",
+        "checks": [
+          "故事板",
+          "时长预算",
+          "跨模态一致"
+        ]
+      }
+    ],
+    "principles": [
+      {
+        "title": "共享 claim 证据账本",
+        "body": "每条 claim 记录来源、支持关系、置信度以及在 poster、PPT、video 中的出现位置。"
+      },
+      {
+        "title": "跨模态一致性检查",
+        "body": "同一 claim 在另一模态被删改或换用口径时，相关输出必须重新评估，避免三种作品各说各话。"
+      },
+      {
+        "title": "客观指标先行",
+        "body": "用 claim 支持率、矛盾率、跨模态一致率、结构遵循度、理解测验和成本代替单一“看起来不错”。"
+      }
+    ],
+    "challenges": [
+      {
+        "tag": "性能",
+        "title": "大模型性能限制",
+        "body": "错误会沿推理链和工具链传播；需要证据门控、低置信度拒答、回退策略与人工复核。"
+      },
+      {
+        "tag": "结构",
+        "title": "短视频结构未确定",
+        "body": "ReAct 能维护计划，但不能证明哪种叙事最好；需要显式故事板、阶段检查点和对照实验。"
+      },
+      {
+        "tag": "指标",
+        "title": "缺少客观评价指标",
+        "body": "需要同时测量证据支持、跨模态一致、观众理解、结构与成本，而不是只测画质或播放量。"
+      }
+    ],
+    "metrics": [
+      "Claim Support Rate",
+      "Contradiction Rate",
+      "跨模态一致率",
+      "Structure Adherence",
+      "观众理解测验",
+      "token / 时延 / 渲染成本"
+    ]
+  },
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "ALFWorld 最佳 ReAct 比最佳 Act 高多少个百分点？",
+      "options": [
+        "26",
+        "34",
+        "45",
+        "71"
+      ],
+      "answerIndex": 0,
+      "explanation": "26 = 71 − 45。34 是论文摘要在相对 BUTLER 37% 的口径下强调的数字，不是相对 Act 45% 的差。"
+    },
+    {
+      "id": "q2",
+      "question": "HotpotQA 上，ReAct 与 CoT 的关系是？",
+      "options": [
+        "ReAct 更高",
+        "CoT 更高，差 2.0 EM",
+        "两者完全相同",
+        "CoT 更高，差 17 个百分点"
+      ],
+      "answerIndex": 1,
+      "explanation": "ReAct 27.4 EM，CoT 29.4 EM；CoT 高 2.0 个点。ReAct 并非所有任务都优于 CoT。"
+    },
+    {
+      "id": "q3",
+      "question": "FEVER 上，ReAct 比 CoT 高多少？",
+      "options": [
+        "2.0 个百分点",
+        "4.6 个百分点",
+        "6.0 个百分点",
+        "56.3 个百分点"
+      ],
+      "answerIndex": 1,
+      "explanation": "ReAct 60.9 Acc，CoT 56.3 Acc，差 4.6 个百分点；不要误取 CoT-SC 的 60.4。"
+    },
+    {
+      "id": "q4",
+      "question": "下面哪一项是论文明确报告的主要局限？",
+      "options": [
+        "ReAct 没有工具依赖",
+        "检索错误、重复循环与推理错误",
+        "ReAct 完全没有幻觉",
+        "ReAct 不需要对任务动作做约束"
+      ],
+      "answerIndex": 1,
+      "explanation": "论文人工分析指出 ReAct 仍有搜索失败、重复循环和推理错误；成功轨迹中也有少量幻觉事实。"
+    },
+    {
+      "id": "q5",
+      "question": "本页的“CoT 规则模拟 4/5”说明什么？",
+      "options": [
+        "真实 CoT 的准确率是 80%",
+        "CoT 方法整体只比 ReAct 差一题",
+        "这是人工受控规则模拟，不是真实 LLM 性能",
+        "论文在五个数据集上做了五次实验"
+      ],
+      "answerIndex": 2,
+      "explanation": "4/5 来自本作业的离线规则模拟；其中 ALFWorld 的 37 是故意写入的内部记忆混淆。它不是模型性能测量。"
+    }
+  ],
+  "references": [
+    {
+      "label": "论文原文",
+      "title": "ReAct: Synergizing Reasoning and Acting in Language Models",
+      "detail": "Yao et al., ICLR 2023, arXiv:2210.03629v3",
+      "url": "https://arxiv.org/abs/2210.03629"
+    },
+    {
+      "label": "项目主页",
+      "title": "ReAct Project Page",
+      "detail": "论文项目页面",
+      "url": "https://react-lm.github.io/"
+    },
+    {
+      "label": "代码",
+      "title": "ysymyth/ReAct",
+      "detail": "官方代码仓库",
+      "url": "https://github.com/ysymyth/ReAct"
+    },
+    {
+      "label": "本次作业",
+      "title": "ReAct 论文精读与最小复现",
+      "detail": "报告、实验记录与 ReAct/CoT 轨迹由本作业源码与结果文件生成",
+      "url": ""
+    }
+  ]
+}
