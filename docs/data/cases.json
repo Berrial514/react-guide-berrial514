@@ -1,0 +1,406 @@
+{
+  "meta": {
+    "title": "ReAct / CoT 小型离线对照实验",
+    "sourceCases": "experiments/cases.json",
+    "sourceResults": "results/experiment_results.json",
+    "run_at": "2026-12-14T20:45:20+08:00",
+    "caseCount": 5,
+    "note": "CoT 为人工受控规则模拟（非真实 LLM）；ALFWorld 的 Act=37 是故意写入的内部记忆混淆，论文实际 Act 为 45。"
+  },
+  "summary": {
+    "ReAct": {
+      "cases": 5,
+      "correct": 5,
+      "accuracy": 1.0,
+      "avg_steps": 3.0,
+      "avg_tool_calls": 2.0,
+      "total_tool_calls": 10,
+      "tool_errors": 0,
+      "tool_success_rate": 1.0,
+      "avg_elapsed_ms": 0.4194,
+      "avg_estimated_tokens": 197.2,
+      "total_estimated_tokens": 986,
+      "limit_reached": 0,
+      "failed_case_ids": []
+    },
+    "CoT": {
+      "cases": 5,
+      "correct": 4,
+      "accuracy": 0.8,
+      "avg_steps": 1.0,
+      "avg_tool_calls": 0.0,
+      "total_tool_calls": 0,
+      "tool_errors": 0,
+      "tool_success_rate": null,
+      "avg_elapsed_ms": 0.0148,
+      "avg_estimated_tokens": 30.6,
+      "total_estimated_tokens": 153,
+      "limit_reached": 0,
+      "failed_case_ids": [
+        "alfworld_react_vs_act"
+      ]
+    }
+  },
+  "cases": [
+    {
+      "id": "hotpotqa_react_vs_act",
+      "shortTitle": "HotpotQA",
+      "tagline": "多跳问答 · EM",
+      "category": "paper_result_grounding",
+      "question": "PaLM-540B 在 HotpotQA 上，ReAct 比 Act 高多少 EM？",
+      "expected_answer": 1.7,
+      "unit": "EM 点",
+      "tolerance": 0.01,
+      "source": "Yao et al. (2023), Table 1: ReAct 27.4 EM, Act 25.7 EM",
+      "why": "需要读出两个带标签的表格数值并做差，不能把 540B 或其它模型名当作答案。",
+      "required_tools": [
+        "search",
+        "calculator"
+      ],
+      "methods": {
+        "react": {
+          "label": "ReAct",
+          "correct": true,
+          "final_answer": "1.7 EM 点",
+          "steps": 3,
+          "tool_calls": 2,
+          "tool_errors": 0,
+          "estimated_tokens": 210,
+          "trace": [
+            {
+              "step": 1,
+              "thought": "问题要求比较 hotpotqa 的 EM 数值。我不能只凭记忆回答，应先检索论文表格并核对两个字段。",
+              "action": "Search",
+              "action_input": "HotpotQA PaLM-540B ReAct Act EM",
+              "observation": "[doc_id=table1_hotpotqa | source=Yao et al. (2023), Table 1]\nHotpotQA | PaLM-540B | metric=EM | Standard=28.7 | CoT=29.4 | CoT-SC=33.4 | Act=25.7 | ReAct=27.4 | CoT-SC->ReAct=34.2 | ReAct->CoT-SC=35.1\n\n[doc_id=table1_fever | source=Yao et al. (2023), Table 1]\nFEVER | PaLM-540B | metric=Acc | Standard=57.1 | CoT=56.3 | CoT-SC=60.4 | Act=58.9 | ReAct=60.9 | CoT-SC->ReAct=64.6 | ReAct->CoT-SC=62.0",
+              "tool_success": true
+            },
+            {
+              "step": 2,
+              "thought": "检索结果给出 ReAct=27.4，Act=25.7。下一步用计算器求 ReAct - Act，以保证数值精度。",
+              "action": "Calculator",
+              "action_input": "27.4 - 25.7",
+              "observation": "1.7",
+              "tool_success": true
+            },
+            {
+              "step": 3,
+              "thought": "计算器返回了差值；结合检索表中两个有出处的数值，结论是 1.7 EM 点。",
+              "action": null,
+              "action_input": null,
+              "observation": null,
+              "tool_success": null
+            }
+          ]
+        },
+        "cot": {
+          "label": "CoT（规则模拟）",
+          "correct": true,
+          "final_answer": "1.7 EM 点",
+          "steps": 1,
+          "tool_calls": 0,
+          "tool_errors": 0,
+          "estimated_tokens": 29,
+          "trace": [
+            {
+              "step": 1,
+              "thought": "我记得 hotpotqa 的 ReAct 约为 27.4，Act 约为 25.7；两者之差为 1.7 EM 点。",
+              "action": null,
+              "action_input": null,
+              "observation": null,
+              "tool_success": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "fever_react_vs_cot",
+      "shortTitle": "FEVER",
+      "tagline": "事实核验 · Acc",
+      "category": "paper_result_grounding",
+      "question": "在 FEVER 上，PaLM-540B 的 ReAct 比 CoT 高多少个百分点？",
+      "expected_answer": 4.6,
+      "unit": "个百分点",
+      "tolerance": 0.01,
+      "source": "Yao et al. (2023), Table 1: ReAct 60.9 Acc, CoT 56.3 Acc",
+      "why": "同一表格内两个方法的准确率相差 4.6 个百分点；注意不要误取 CoT-SC 的 60.4。",
+      "required_tools": [
+        "search",
+        "calculator"
+      ],
+      "methods": {
+        "react": {
+          "label": "ReAct",
+          "correct": true,
+          "final_answer": "4.6 个百分点",
+          "steps": 3,
+          "tool_calls": 2,
+          "tool_errors": 0,
+          "estimated_tokens": 211,
+          "trace": [
+            {
+              "step": 1,
+              "thought": "问题要求比较 fever 的 Acc 数值。我不能只凭记忆回答，应先检索论文表格并核对两个字段。",
+              "action": "Search",
+              "action_input": "FEVER PaLM-540B ReAct CoT Acc",
+              "observation": "[doc_id=table1_fever | source=Yao et al. (2023), Table 1]\nFEVER | PaLM-540B | metric=Acc | Standard=57.1 | CoT=56.3 | CoT-SC=60.4 | Act=58.9 | ReAct=60.9 | CoT-SC->ReAct=64.6 | ReAct->CoT-SC=62.0\n\n[doc_id=table1_hotpotqa | source=Yao et al. (2023), Table 1]\nHotpotQA | PaLM-540B | metric=EM | Standard=28.7 | CoT=29.4 | CoT-SC=33.4 | Act=25.7 | ReAct=27.4 | CoT-SC->ReAct=34.2 | ReAct->CoT-SC=35.1",
+              "tool_success": true
+            },
+            {
+              "step": 2,
+              "thought": "检索结果给出 ReAct=60.9，CoT=56.3。下一步用计算器求 ReAct - CoT，以保证数值精度。",
+              "action": "Calculator",
+              "action_input": "60.9 - 56.3",
+              "observation": "4.6",
+              "tool_success": true
+            },
+            {
+              "step": 3,
+              "thought": "计算器返回了差值；结合检索表中两个有出处的数值，结论是 4.6 个百分点。",
+              "action": null,
+              "action_input": null,
+              "observation": null,
+              "tool_success": null
+            }
+          ]
+        },
+        "cot": {
+          "label": "CoT（规则模拟）",
+          "correct": true,
+          "final_answer": "4.6 个百分点",
+          "steps": 1,
+          "tool_calls": 0,
+          "tool_errors": 0,
+          "estimated_tokens": 30,
+          "trace": [
+            {
+              "step": 1,
+              "thought": "我记得 fever 的 ReAct 约为 60.9，CoT 约为 56.3；两者之差为 4.6 个百分点。",
+              "action": null,
+              "action_input": null,
+              "observation": null,
+              "tool_success": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "alfworld_react_vs_act",
+      "shortTitle": "ALFWorld",
+      "tagline": "文本具身 · 成功率",
+      "category": "paper_result_grounding",
+      "question": "ReAct 论文中，ALFWorld 最佳 ReAct 成功率比最佳 Act 高多少个百分点？",
+      "expected_answer": 26.0,
+      "unit": "个百分点",
+      "tolerance": 0.01,
+      "source": "Yao et al. (2023), Table 3: ReAct best-of-6 71%, Act best-of-6 45%",
+      "why": "论文摘要中的 34% 是对 imitation/RL 方法的提升（BUTLER 37%），不是对 Act 45% 的提升。",
+      "required_tools": [
+        "search",
+        "calculator"
+      ],
+      "methods": {
+        "react": {
+          "label": "ReAct",
+          "correct": true,
+          "final_answer": "26 个百分点",
+          "steps": 3,
+          "tool_calls": 2,
+          "tool_errors": 0,
+          "estimated_tokens": 223,
+          "trace": [
+            {
+              "step": 1,
+              "thought": "问题要求比较 alfworld 的 success rate 数值。我不能只凭记忆回答，应先检索论文表格并核对两个字段。",
+              "action": "Search",
+              "action_input": "ALFWorld ReAct Act success rate best of 6",
+              "observation": "[doc_id=table3_alfworld | source=Yao et al. (2023), Table 3]\nALFWorld | metric=success_rate_pct | Act_best_of_6=45 | ReAct_avg=57 | ReAct_best_of_6=71 | ReAct-IM_best_of_6=53 | BUTLER_best_of_8=37\n\n[doc_id=table4_webshop | source=Yao et al. (2023), Table 4]\nWebShop | metric=Score | Act=62.3 | ReAct=66.6 | IL=59.9 | IL+RL=62.4 | Human=82.1 | Act_SR=30.1 | ReAct_SR=40.0 | Human_SR=59.6",
+              "tool_success": true
+            },
+            {
+              "step": 2,
+              "thought": "检索结果给出 ReAct_best_of_6=71，Act_best_of_6=45。下一步用计算器求 ReAct_best_of_6 - Act_best_of_6，以保证数值精度。",
+              "action": "Calculator",
+              "action_input": "71.0 - 45.0",
+              "observation": "26",
+              "tool_success": true
+            },
+            {
+              "step": 3,
+              "thought": "计算器返回了差值；结合检索表中两个有出处的数值，结论是 26 个百分点。",
+              "action": null,
+              "action_input": null,
+              "observation": null,
+              "tool_success": null
+            }
+          ]
+        },
+        "cot": {
+          "label": "CoT（规则模拟）",
+          "correct": false,
+          "final_answer": "34 个百分点",
+          "steps": 1,
+          "tool_calls": 0,
+          "tool_errors": 0,
+          "estimated_tokens": 35,
+          "trace": [
+            {
+              "step": 1,
+              "thought": "我记得 alfworld 的 ReAct_best_of_6 约为 71，Act_best_of_6 约为 37；两者之差为 34 个百分点。",
+              "action": null,
+              "action_input": null,
+              "observation": null,
+              "tool_success": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "webshop_score_vs_human",
+      "shortTitle": "WebShop",
+      "tagline": "网页购物 · Score",
+      "category": "paper_result_grounding",
+      "question": "在 WebShop 上，ReAct 的分数与人类专家相差多少分？",
+      "expected_answer": 15.5,
+      "unit": "分",
+      "tolerance": 0.01,
+      "source": "Yao et al. (2023), Table 4: ReAct 66.6 Score, Human 82.1 Score",
+      "why": "题目要求相差的绝对值；ReAct 实际低于人类专家，不能因“ReAct”在前就默认它更高。",
+      "required_tools": [
+        "search",
+        "calculator"
+      ],
+      "methods": {
+        "react": {
+          "label": "ReAct",
+          "correct": true,
+          "final_answer": "15.5 分",
+          "steps": 3,
+          "tool_calls": 2,
+          "tool_errors": 0,
+          "estimated_tokens": 204,
+          "trace": [
+            {
+              "step": 1,
+              "thought": "问题要求比较 webshop 的 Score 数值。我不能只凭记忆回答，应先检索论文表格并核对两个字段。",
+              "action": "Search",
+              "action_input": "WebShop ReAct Human Expert Score",
+              "observation": "[doc_id=table4_webshop | source=Yao et al. (2023), Table 4]\nWebShop | metric=Score | Act=62.3 | ReAct=66.6 | IL=59.9 | IL+RL=62.4 | Human=82.1 | Act_SR=30.1 | ReAct_SR=40.0 | Human_SR=59.6\n\n[doc_id=table1_fever | source=Yao et al. (2023), Table 1]\nFEVER | PaLM-540B | metric=Acc | Standard=57.1 | CoT=56.3 | CoT-SC=60.4 | Act=58.9 | ReAct=60.9 | CoT-SC->ReAct=64.6 | ReAct->CoT-SC=62.0",
+              "tool_success": true
+            },
+            {
+              "step": 2,
+              "thought": "检索结果给出 ReAct=66.6，Human=82.1。下一步用计算器求 ReAct - Human，以保证数值精度。",
+              "action": "Calculator",
+              "action_input": "66.6 - 82.1",
+              "observation": "-15.5",
+              "tool_success": true
+            },
+            {
+              "step": 3,
+              "thought": "计算器返回了差值，按题目要求取绝对值后给出答案。",
+              "action": null,
+              "action_input": null,
+              "observation": null,
+              "tool_success": null
+            }
+          ]
+        },
+        "cot": {
+          "label": "CoT（规则模拟）",
+          "correct": true,
+          "final_answer": "15.5 分",
+          "steps": 1,
+          "tool_calls": 0,
+          "tool_errors": 0,
+          "estimated_tokens": 28,
+          "trace": [
+            {
+              "step": 1,
+              "thought": "我记得 webshop 的 ReAct 约为 66.6，Human 约为 82.1；两者之差为 15.5 分。",
+              "action": null,
+              "action_input": null,
+              "observation": null,
+              "tool_success": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "date_word_count",
+      "shortTitle": "日期算术",
+      "tagline": "项目补充 · 字数",
+      "category": "date_arithmetic",
+      "question": "从 2026-12-15 到 2027-01-15（不含截止日），每天写 150 字，共写多少字？",
+      "expected_answer": 4650.0,
+      "unit": "字",
+      "tolerance": 0.01,
+      "source": "日期工具：days_between|2026-12-15|2027-01-15 返回 days=31；31 × 150 = 4650",
+      "why": "需要区分含开始日/不含截止日的半开区间，再完成乘法；工具把日期约定显式化。",
+      "required_tools": [
+        "date_calc",
+        "calculator"
+      ],
+      "methods": {
+        "react": {
+          "label": "ReAct",
+          "correct": true,
+          "final_answer": "4650 字",
+          "steps": 3,
+          "tool_calls": 2,
+          "tool_errors": 0,
+          "estimated_tokens": 138,
+          "trace": [
+            {
+              "step": 1,
+              "thought": "问题包含起止日期 2026-12-15 到 2027-01-15 和每日写作量。先调用日期工具计算半开区间 [开始, 截止) 的天数。",
+              "action": "DateCalc",
+              "action_input": "days_between|2026-12-15|2027-01-15",
+              "observation": "start=2026-12-15 | end=2027-01-15 | days=31 | weekdays=23 | weekends=8 | convention=[start,end)",
+              "tool_success": true
+            },
+            {
+              "step": 2,
+              "thought": "日期工具返回 days=31（区间含开始日、不含截止日）。总字数为 31 × 150，交给计算器。",
+              "action": "Calculator",
+              "action_input": "31.0 * 150",
+              "observation": "4650",
+              "tool_success": true
+            },
+            {
+              "step": 3,
+              "thought": "计算器返回总字数；结合日期区间和每日字数形成最终答案。",
+              "action": null,
+              "action_input": null,
+              "observation": null,
+              "tool_success": null
+            }
+          ]
+        },
+        "cot": {
+          "label": "CoT（规则模拟）",
+          "correct": true,
+          "final_answer": "4650 字",
+          "steps": 1,
+          "tool_calls": 0,
+          "tool_errors": 0,
+          "estimated_tokens": 31,
+          "trace": [
+            {
+              "step": 1,
+              "thought": "按我的日期记忆，2026-12-15 到 2027-01-15 不含截止日为 31 天；31 × 150 = 4650 字。",
+              "action": null,
+              "action_input": null,
+              "observation": null,
+              "tool_success": null
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
