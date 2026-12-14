@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="ReAct: Synergizing Reasoning and Acting in Language Models 的中文交互式论文导读：方法拆解、5 个样例的 ReAct/CoT 规则模拟、实验数据、局限、传播启示与自测。">
+  <title>ReAct 交互式论文导读｜Synergizing Reasoning and Acting in Language Models</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b241f'/%3E%3Ctext x='32' y='44' font-size='38' text-anchor='middle' fill='%23e5b35a' font-family='Georgia'%3ER%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body id="top">
+  <a class="skip-link" href="#main">跳到正文</a>
+
+  <header class="site-header" id="siteHeader">
+    <div class="nav-wrap">
+      <a class="brand" href="#top" aria-label="返回页面顶部">
+        <span class="brand-mark" aria-hidden="true">R</span>
+        <span class="brand-text">ReAct 导读</span>
+        <span class="brand-tag">ICLR 2023</span>
+      </a>
+      <nav class="site-nav" aria-label="页面章节">
+        <a href="#motivation">背景</a>
+        <a href="#method">方法</a>
+        <a href="#lab">交互实验</a>
+        <a href="#results">关键数据</a>
+        <a href="#limits">局限</a>
+        <a href="#spread">传播启示</a>
+        <a href="#quiz">自测</a>
+        <a href="#references">参考</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div id="dataError" class="data-error" role="alert" hidden></div>
+
+    <section class="hero" aria-labelledby="heroTitle">
+      <div class="hero-copy">
+        <p class="hero-kicker">新芽计划 · 科研成果传播重塑 · 论文交互式导读</p>
+        <h1 id="heroTitle">
+          <span class="hero-name">ReAct:</span>
+          <span class="hero-paper-title">Synergizing Reasoning and Acting in Language Models</span>
+        </h1>
+        <p class="hero-summary">让语言模型把自由形式的推理与受限的任务动作交错起来，用外部观察校正下一步。</p>
+        <p class="hero-authors" id="heroAuthors"></p>
+        <div class="hero-meta" aria-label="论文基本信息">
+          <span class="pill">ICLR 2023</span>
+          <span class="pill">arXiv:2210.03629</span>
+          <span class="pill">PaLM-540B 实验</span>
+        </div>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#lab">进入交互实验 <span aria-hidden="true">↘</span></a>
+          <a class="btn btn-ghost" href="#results">先看关键数字</a>
+        </div>
+        <p class="hero-note" id="heroNote"></p>
+      </div>
+
+      <div class="hero-visual" aria-label="ReAct 最小循环示意">
+        <div class="visual-head"><span>the minimal loop</span><span class="visual-dot" aria-hidden="true"></span></div>
+        <div class="visual-node node-thought">
+          <div><strong>Thought</strong><small>我还缺什么证据？下一步做什么？</small></div>
+          <span class="visual-no">01</span>
+        </div>
+        <div class="visual-arrow" aria-hidden="true">↓</div>
+        <div class="visual-node node-action">
+          <div><strong>Action</strong><small>Search / Lookup / 计算 / 环境动作</small></div>
+          <span class="visual-no">02</span>
+        </div>
+        <div class="visual-arrow" aria-hidden="true">↓</div>
+        <div class="visual-node node-observation">
+          <div><strong>Observation</strong><small>外部结果写回上下文</small></div>
+          <span class="visual-no">03</span>
+        </div>
+        <div class="visual-arrow" aria-hidden="true">↓</div>
+        <div class="visual-node node-final">
+          <div><strong>Final Answer / Finish</strong><small>带着证据结束，而不是凭感觉结束</small></div>
+          <span class="visual-no">04</span>
+        </div>
+        <div class="visual-return">↺ Observation 再次进入下一轮 Thought</div>
+      </div>
+    </section>
+
+    <section class="quick-nav" id="readingNavSection" aria-labelledby="readingNavTitle">
+      <div class="quick-nav-inner">
+        <div class="quick-nav-head">
+          <p class="kicker">READING MAP</p>
+          <h2 id="readingNavTitle">阅读导航</h2>
+        </div>
+        <div class="quick-nav-grid" id="readingNav"></div>
+      </div>
+    </section>
+
+    <section class="section" id="motivation" aria-labelledby="motivationTitle">
+      <div class="section-head">
+        <p class="kicker">01 / 背景与动机</p>
+        <h2 id="motivationTitle">论文很多，读懂很难；读懂之后，讲清也难</h2>
+        <p class="section-intro">从科研成果传播的角度看，AI 研究不仅需要被“读懂”，还需要被准确地转述为海报、幻灯片、短视频和交互式导读。问题不只是内容太多，而是证据链在转述中容易丢失。</p>
+      </div>
+
+      <div class="three-grid">
+        <article class="card">
+          <span class="card-label">文献增长</span>
+          <h3>AI 科研文献持续增长</h3>
+          <p>论文数量、图表密度和补充材料持续增加。研究者要在有限时间内完成筛选、精读、复现和二次表达，线性阅读 PDF 的成本越来越高。</p>
+        </article>
+        <article class="card">
+          <span class="card-label">PDF 传播压力</span>
+          <h3>PDF 是默认载体，但不是最佳入口</h3>
+          <p>公式、表格、实验设置和限定条件分散在长文中；海报、PPT、短视频需要重新组织这些信息，却很容易在“看起来简洁”时丢掉证据与边界。</p>
+        </article>
+        <article class="card card-accent">
+          <span class="card-label">ReAct 的回应</span>
+          <h3>让推理、行动和观察形成闭环</h3>
+          <p>论文要解决的是推理与行动被分开研究的问题：只推理容易产生无依据的内部链条，只行动缺少计划与状态追踪。ReAct 把两者放入同一个循环。</p>
+        </article>
+      </div>
+
+      <p class="scope-note">注：前两项是课程“科研成果传播重塑”视角下的动因；ReAct 原论文的直接问题是大语言模型中的推理（如 CoT）与行动（如动作计划）长期分离，需要让外部观察参与推理与下一步行动。</p>
+
+      <div class="problem-band">
+        <div>
+          <span class="band-label">PAPER QUESTION</span>
+          <h3>如何让模型的推理被外部证据校正，同时让行动由推理来规划？</h3>
+        </div>
+        <p>ReAct 的答案不是“让模型多想一段”，而是显式写出 Thought，调用受限 Action，读取 Observation，再回到下一轮 Thought。每一步都可以被人检查。</p>
+      </div>
+    </section>
+
+    <section class="section" id="method" aria-labelledby="methodTitle">
+      <div class="section-head">
+        <p class="kicker">02 / 方法拆解</p>
+        <h2 id="methodTitle">把一次回答拆成可检查的循环</h2>
+        <p class="section-intro">ReAct 用冻结的语言模型和少样本轨迹做提示：Thought 是自由文本，Action 进入任务受限的工具或环境，Observation 把外部结果写回上下文。</p>
+      </div>
+
+      <div class="method-grid">
+        <article class="method-card">
+          <h3>一个循环</h3>
+          <div class="loop-map" role="img" aria-label="ReAct 循环：问题、Thought、Action、Observation、再回到 Thought，最后 Final Answer">
+            <div class="loop-node node-thought"><span>Thought</span><small>写计划 / 追踪状态</small></div>
+            <div class="loop-arrow" aria-hidden="true">↓</div>
+            <div class="loop-node node-action"><span>Action</span><small>调用受限工具或环境</small></div>
+            <div class="loop-arrow" aria-hidden="true">↓</div>
+            <div class="loop-node node-observation"><span>Observation</span><small>外部证据写回上下文</small></div>
+            <div class="loop-arrow" aria-hidden="true">↓</div>
+            <div class="loop-node node-recheck"><span>再判断</span><small>证据足够？继续 / 结束</small></div>
+            <div class="loop-return">↺ 不够则回到 Thought；足够则 Final Answer / Finish</div>
+          </div>
+        </article>
+
+        <article class="method-card">
+          <h3>两个关键设计</h3>
+          <ul class="feature-list">
+            <li><strong>Thought 自由，Action 受限。</strong>自由文本负责拆解、比较、异常处理和计划调整；动作必须落到任务可执行接口上。</li>
+            <li><strong>Thought 的密度可变。</strong>知识问答与事实验证使用较密的交替推理；ALFWorld、WebShop 等长程任务使用稀疏 thought，只在关键节点出现。</li>
+            <li><strong>Prompt 是轨迹，不是格式口号。</strong>示例包含 Question、Thought、Action、Observation；论文正文报告 1–6 个上下文示例，并强调 ALFWorld/WebShop 只需很少示例。</li>
+            <li><strong>可审计性。</strong>人能逐行区分“模型内部知识”和“外部观察”，也可以在 thought 层面做修正。</li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="two-col">
+        <article class="panel">
+          <h3>Prompt 设计：写出可执行轨迹</h3>
+          <p class="panel-lead">下面是本页交互实验采用的协议示意，不是论文原文 prompt；它保留了 Thought / Action / Observation / Final 的结构。</p>
+          <pre class="code-block"><code>Question: PaLM-540B 在 HotpotQA 上，ReAct 比 Act 高多少 EM？
+Thought: 我需要两条带出处的数值，先检索论文表格。
+Action: Search[HotpotQA PaLM-540B ReAct Act EM]
+Observation: Act=25.7 EM; ReAct=27.4 EM
+Thought: 两个数都有了，用计算器求差。
+Action: Calculator[27.4 - 25.7]
+Observation: 1.7
+Final Answer: 1.7 EM 点</code></pre>
+          <p class="note">论文中的 HotpotQA 动作空间是 <code>Search</code> / <code>Lookup</code> / <code>Finish</code>；FEVER 是 <code>Search</code> / <code>Finish</code>。本作业用 <code>Search</code> / <code>Calculator</code> / <code>DateCalc</code> 做离线流程验证。</p>
+        </article>
+
+        <article class="panel">
+          <h3>动作空间与工具调用</h3>
+          <div class="table-wrap compact">
+            <table>
+              <caption>论文中的主要动作空间与本页的离线对应</caption>
+              <thead>
+                <tr><th scope="col">任务</th><th scope="col">动作空间</th><th scope="col">指标</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">HotpotQA</th><td><code>Search</code> / <code>Lookup</code> / <code>Finish</code></td><td>EM</td></tr>
+                <tr><th scope="row">FEVER</th><td><code>Search</code> / <code>Finish</code></td><td>Accuracy</td></tr>
+                <tr><th scope="row">ALFWorld</th><td><code>go to</code> / <code>take</code> / <code>clean</code> 等</td><td>成功率</td></tr>
+                <tr><th scope="row">WebShop</th><td>搜索 / 点击 / <code>finish</code></td><td>Score / SR</td></tr>
+                <tr><th scope="row">本页实验</th><td><code>Search</code> / <code>Calculator</code> / <code>DateCalc</code></td><td>5 个样例正确率</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note">论文强调工具返回的 observation 是外部证据；本页的本地工具只返回可核对文本，不联网。</p>
+        </article>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <caption>与 CoT、Act-only 的区别</caption>
+          <thead>
+            <tr><th scope="col">维度</th><th scope="col">CoT（仅推理）</th><th scope="col">Act-only（仅行动）</th><th scope="col">ReAct（交错）</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">中间推理</th><td>有，但不接触外部环境</td><td>无显式 thought</td><td>有</td></tr>
+            <tr><th scope="row">外部证据</th><td>无</td><td>有</td><td>有</td></tr>
+            <tr><th scope="row">计划与子目标</th><td>靠内部推理</td><td>容易丢失当前状态</td><td>由 thought 显式维持</td></tr>
+            <tr><th scope="row">错误恢复</th><td>只能沿内部推理继续</td><td>可试动作，但难解释失败</td><td>可依据 observation 改写计划</td></tr>
+            <tr><th scope="row">典型问题</th><td>幻觉事实与错误传播</td><td>目标分解失败、状态遗忘</td><td>检索失败、重复循环、推理错误</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="why-grid">
+        <h3>为什么有效</h3>
+        <ul>
+          <li><strong>推理让行动有方向。</strong>Thought 显式记录目标拆解、状态检查和候选比较。</li>
+          <li><strong>行动让推理有依据。</strong>Observation 提供模型参数之外的证据，能让错误推理暴露为可检查的失败。</li>
+          <li><strong>可组合、可训练。</strong>CoT-SC 是对多次 CoT 轨迹做自洽性多数投票的自洽性方法；论文让 ReAct 与 CoT-SC 按规则双向切换，并用 3,000 条正确轨迹对 PaLM-8B/62B 微调。小模型少样本直接提示较困难。</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="lab" aria-labelledby="labTitle">
+      <div class="section-head">
+        <p class="kicker">03 / 交互实验</p>
+        <h2 id="labTitle">五个样例，两种规则模拟</h2>
+        <p class="section-intro">选择样例后，左侧展开 ReAct 轨迹，右侧展开 CoT 规则模拟。两者按“段”同步推进；可以手动逐步、自动播放或回到上一步。</p>
+      </div>
+
+      <div class="lab-project" id="projectStrip"></div>
+
+      <div class="lab-shell">
+        <div class="case-tabs" id="caseTabs" role="group" aria-label="选择 5 个样例"></div>
+
+        <div class="case-head">
+          <div class="case-head-top">
+            <span class="case-kicker" id="caseKicker">CASE 1 / 5</span>
+            <span class="case-category" id="caseCategory"></span>
+          </div>
+          <h3 id="caseQuestion"></h3>
+          <p class="case-hint">每一侧会在相同段序展开；较早结束的方法保持已完成。最终判定和来源只在整条 ReAct 轨迹结束后显示。</p>
+        </div>
+
+        <div class="lab-controls" aria-label="轨迹播放控制">
+          <div class="lab-buttons">
+            <button class="btn btn-ghost btn-small" type="button" id="prevStep">上一步</button>
+            <button class="btn btn-primary btn-small" type="button" id="nextStep">下一步</button>
+            <button class="btn btn-ghost btn-small" type="button" id="autoPlay" aria-pressed="false">自动播放</button>
+            <button class="btn btn-ghost btn-small" type="button" id="resetStep">重置</button>
+          </div>
+          <p class="lab-progress" id="progressText" aria-live="polite">ReAct 0 / 0 · CoT 0 / 0</p>
+          <p class="visually-hidden" id="loopStatus" aria-live="polite"></p>
+        </div>
+
+        <div class="compare-grid">
+          <article class="method-panel method-react">
+            <header class="method-head">
+              <div>
+                <span class="method-tag">ReAct</span>
+                <h3>思考 + 工具</h3>
+              </div>
+              <span class="method-state" id="reactState">未开始</span>
+            </header>
+            <p class="method-sub">Thought → Action → Observation</p>
+            <div class="trace-scroll">
+              <ol class="trace" id="reactTrace" aria-label="ReAct 轨迹"></ol>
+            </div>
+          </article>
+
+          <article class="method-panel method-cot">
+            <header class="method-head">
+              <div>
+                <span class="method-tag">CoT</span>
+                <h3>规则模拟对照</h3>
+              </div>
+              <span class="method-state" id="cotState">未开始</span>
+            </header>
+            <p class="method-sub">不使用工具 · 人工内部记忆</p>
+            <div class="trace-scroll">
+              <ol class="trace" id="cotTrace" aria-label="CoT 规则模拟轨迹"></ol>
+            </div>
+          </article>
+        </div>
+
+        <div class="case-summary" id="caseSummary" hidden aria-live="polite"></div>
+
+        <p class="lab-disclaimer" id="labDisclaimer"></p>
+      </div>
+
+      <noscript>
+        <p class="noscript-note">交互实验与数据展示需要 JavaScript。请通过本地静态服务器或部署后的网站打开本页。</p>
+      </noscript>
+    </section>
+
+    <section class="section" id="results" aria-labelledby="resultsTitle">
+      <div class="section-head">
+        <p class="kicker">04 / 关键实验数据</p>
+        <h2 id="resultsTitle">有效，但不是全面胜出</h2>
+        <p class="section-intro">ReAct 在需要外部证据和长程决策的任务上表现突出，但在 HotpotQA 上低于 CoT；最佳提示结果来自 ReAct 与 CoT-SC 的组合。</p>
+      </div>
+
+      <div class="stats-grid" id="stats"></div>
+
+      <div class="table-wrap">
+        <table>
+          <caption>Table 1：PaLM-540B 在 HotpotQA 与 FEVER 上的主要结果（EM / Accuracy）</caption>
+          <thead>
+            <tr><th scope="col">方法</th><th scope="col">HotpotQA EM</th><th scope="col">FEVER Acc</th></tr>
+          </thead>
+          <tbody id="promptTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="callout warn" id="readingTraps">
+        <span class="callout-mark" aria-hidden="true">!</span>
+        <div>
+          <strong>读取数字时的三个口径陷阱</strong>
+          <ul id="readingTrapList"></ul>
+        </div>
+      </div>
+
+      <div class="chart-panel">
+        <div class="chart-head">
+          <div>
+            <p class="kicker">SUCCESS RATE</p>
+            <h3>ALFWorld / WebShop 成功率对照</h3>
+          </div>
+          <span class="chart-note">best-of-6 / Success Rate · 来自 Table 3 与 Table 4</span>
+        </div>
+        <div class="bar-chart" id="barChart"></div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <caption>Table 3 / Table 4：决策任务结果与对照</caption>
+          <thead>
+            <tr><th scope="col">任务</th><th scope="col">指标</th><th scope="col">ReAct</th><th scope="col">Act-only</th><th scope="col">其他参照</th></tr>
+          </thead>
+          <tbody id="decisionTableBody"></tbody>
+        </table>
+      </div>
+      <div class="decision-notes" id="decisionNotes"></div>
+
+      <div class="combo-head">
+        <div>
+          <p class="kicker">REACT + COT-SC</p>
+          <h3>组合方法不是同一个固定方案</h3>
+        </div>
+        <p>论文的两种组合在各自任务上取得最佳提示结果；切换规则和任务特点有关。</p>
+      </div>
+      <div class="combo-grid" id="comboGrid"></div>
+    </section>
+
+    <section class="section" id="limits" aria-labelledby="limitsTitle">
+      <div class="section-head">
+        <p class="kicker">05 / 局限与失败分析</p>
+        <h2 id="limitsTitle">可解释，不等于可靠</h2>
+        <p class="section-intro">ReAct 把内部推理写成了可检查的轨迹，但工具错误、循环、幻觉和成本仍然存在。下面这些失败模式决定了它能否进入真实科研或传播流程。</p>
+      </div>
+
+      <div class="limits-grid" id="limitsGrid"></div>
+
+      <div class="project-limits">
+        <div class="project-limits-head">
+          <p class="kicker">THIS REPRODUCTION</p>
+          <h3>本作业的实验边界</h3>
+        </div>
+        <ul id="projectLimitations"></ul>
+      </div>
+    </section>
+
+    <section class="section" id="spread" aria-labelledby="spreadTitle">
+      <div class="section-head">
+        <p class="kicker">06 / 专题启示</p>
+        <h2 id="spreadTitle">从论文生成，到可信传播</h2>
+        <p class="section-intro">把 ReAct 作为“科研内容生产流程中的规划与验证机制”来使用：先检索证据，再规划叙事，再生成与检查，最后修订；每一步都要留下来源。</p>
+      </div>
+
+      <div class="spread-flow-wrap">
+        <div class="flow-label">证据检索 → 内容规划 → 生成检查 → 修订</div>
+        <ol class="spread-flow" id="spreadFlow"></ol>
+      </div>
+
+      <div class="spread-modes" id="spreadModes"></div>
+
+      <div class="principles-grid" id="spreadPrinciples"></div>
+
+      <div class="challenge-head">
+        <p class="kicker">THREE CHALLENGES</p>
+        <h3>对应专题三大挑战</h3>
+      </div>
+      <div class="challenges-grid" id="spreadChallenges"></div>
+
+      <div class="metric-panel">
+        <div>
+          <p class="kicker">OBJECTIVE METRICS</p>
+          <h3>建议的客观指标</h3>
+          <p>生成之后必须验证。以下指标可以与人工评分并行，不能只用一个“看起来不错”的总分。</p>
+        </div>
+        <div class="metric-chips" id="metricChips"></div>
+      </div>
+    </section>
+
+    <section class="section" id="quiz" aria-labelledby="quizTitle">
+      <div class="quiz-head">
+        <div class="section-head" style="margin-bottom:0">
+          <p class="kicker">07 / 自测</p>
+          <h2 id="quizTitle">五道题，检验数字与口径</h2>
+          <p class="section-intro">点击选项查看反馈；每题只允许作答一次。这里的题目检查论文数字与真实性边界，不考死记硬背。</p>
+        </div>
+        <div class="quiz-toolbar">
+          <p id="quizScore" class="quiz-score" aria-live="polite">已答 0 / 5 · 答对 0</p>
+          <button class="btn btn-ghost btn-small" type="button" id="resetQuiz">重新答题</button>
+        </div>
+      </div>
+
+      <div class="quiz-grid" id="quizList"></div>
+      <noscript><p class="noscript-note">自测需要 JavaScript。</p></noscript>
+    </section>
+
+    <section class="section" id="references" aria-labelledby="referencesTitle">
+      <div class="section-head">
+        <p class="kicker">08 / 参考文献与来源</p>
+        <h2 id="referencesTitle">可核对，才可传播</h2>
+        <p class="section-intro">本页是课程作业中的学习作品，不是论文官方页面。论文数字来自 arXiv v3；项目数据来自本作业实际运行结果。</p>
+      </div>
+      <div class="reference-grid" id="referenceGrid"></div>
+      <p class="source-note" id="sourceNote"></p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <p class="footer-brand">ReAct 交互式论文导读</p>
+        <p id="footerMeta"></p>
+        <p id="footerUsage"></p>
+      </div>
+      <div>
+        <p id="footerDisclaimer"></p>
+        <p><a href="#top">回到顶部 ↑</a></p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/app.js" defer></script>
+</body>
+</html>
